@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BriefReady: expose the gaps in a client request</title>
+<meta name="claude:search" content="BriefReady turns a vague client request pasted as text into an editable draft brief. It separates confirmed requirements, unclear wording and missing decisions, quotes the original, and lists a deliverables checklist and client questions. Similar to a project intake or scope-review tool for freelancers.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#666;--bd:#dcdad2;--ac:#2b4fd8;--acx:#fff;--cf:#e3f4e6;--cft:#17692a;--un:#fff1d6;--unt:#8a5a00;--ms:#fde4e4;--mst:#a02323;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#222226;--tx:#ecebe6;--mut:#a3a2a0;--bd:#3a3a40;--ac:#7f9bff;--acx:#10131f;--cf:#183823;--cft:#8fdca2;--un:#3d3016;--unt:#f0c573;--ms:#401e1e;--mst:#f4a3a3}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#222226;--tx:#ecebe6;--mut:#a3a2a0;--bd:#3a3a40;--ac:#7f9bff;--acx:#10131f;--cf:#183823;--cft:#8fdca2;--un:#3d3016;--unt:#f0c573;--ms:#401e1e;--mst:#a02323;--mst:#f4a3a3}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 20px 6px;max-width:1280px;margin:auto}
+h1{margin:0;font-size:24px}h1 span{color:var(--ac)}
+.sub{color:var(--mut);margin:2px 0 0}
+main{max-width:1280px;margin:auto;padding:12px 20px 40px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+textarea,input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;width:100%}
+textarea{resize:vertical;min-height:150px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button.s{padding:3px 8px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.grow{flex:1}
+.tag{font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:99px}
+.t-c{background:var(--cf);color:var(--cft)}.t-u{background:var(--un);color:var(--unt)}.t-m{background:var(--ms);color:var(--mst)}
+.item{border-left:4px solid;border-radius:8px;padding:8px 10px;margin-bottom:8px;display:grid;gap:5px}
+.i-c{border-color:var(--cft);background:var(--cf)}.i-u{border-color:var(--unt);background:var(--un)}.i-m{border-color:var(--mst);background:var(--ms)}
+.item input{background:var(--card)}
+.q{font-style:italic;font-size:13px;color:var(--mut);margin:0;overflow-wrap:anywhere}
+.ir{display:flex;gap:6px;align-items:center}
+#src{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--bd);border-radius:8px;padding:10px;background:var(--bg);max-height:300px;overflow:auto}
+mark{border-radius:3px;padding:0 2px;color:inherit}.m-c{background:var(--cf);outline:1px solid var(--cft)}.m-u{background:var(--un);outline:1px solid var(--unt)}
+.guard{font-size:13px;color:var(--cft)}
+.note{color:var(--mut);font-size:13px}
+.warn{background:var(--un);color:var(--unt);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.empty{color:var(--mut);padding:30px 10px;text-align:center}
+.pri{font-size:11px;font-weight:700;min-width:46px;text-align:center}
+.ck{width:auto}
+#brief{min-height:320px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9edf7;--card:#fbfcff;--tx:#0e1633;--mut:#58607c;--bd:#c9d0e6;--ac:#4a35e8;--acx:#fff;--cf:#d3f5e3;--cft:#0b6b43;--un:#ffe9a8;--unt:#7a4d00;--ms:#ffd9d3;--mst:#a3261a;--ink:#0e1633;--hf:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:#151c36;--tx:#eef0fa;--mut:#a0a8c8;--bd:#2b3560;--ac:#9a8cff;--acx:#0b1020;--cf:#0f3a2a;--cft:#7ee2b0;--un:#4a3a0c;--unt:#ffd466;--ms:#4a1c18;--mst:#ffa89c;--ink:#050814}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#151c36;--tx:#eef0fa;--mut:#a0a8c8;--bd:#2b3560;--ac:#9a8cff;--acx:#0b1020;--cf:#0f3a2a;--cft:#7ee2b0;--un:#4a3a0c;--unt:#ffd466;--ms:#4a1c18;--mst:#ffa89c;--ink:#050814}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg)}
+.hero{background:var(--ink);color:#f3f4ff;padding:34px 20px 30px}
+.hero>div{max-width:1280px;margin:auto}
+.brand{font:800 21px var(--hf);letter-spacing:.02em;opacity:.9;margin:0 0 14px}
+.hero h1{font:800 clamp(30px,5.2vw,58px)/1.05 var(--hf);margin:0;max-width:16em;letter-spacing:-.02em}
+.hero h1 .w{background:linear-gradient(#ffd466,#ffd466) 0 88%/0 .42em no-repeat;color:#fff;animation:sweep .9s .5s forwards;padding:0 .08em}
+.hero h1 .w2{animation-delay:1.1s}
+@keyframes sweep{to{background-size:100% .42em;color:#0e1633}}
+.hero .qs{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0;align-items:center}
+.hero .qs span{font-size:13px;background:#ffffff1c;border:1px dashed #ffffff66;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.hero p.sub{color:#c6cbe8;max-width:46em;margin:16px 0 0;font-size:16px}
+.hero button{margin-top:16px;background:#ffd466;color:#0e1633;border-color:#ffd466;font-weight:600}
+@media (prefers-reduced-motion:reduce){.hero h1 .w{animation:none;background-size:100% .42em;color:#0e1633}}
+h2{font-family:var(--hf);font-size:17px}
+.card{border-radius:4px 16px 4px 16px;box-shadow:6px 6px 0 var(--bd)}
+.item{border-left-width:6px;border-radius:2px 10px 2px 10px}
+button.p{box-shadow:3px 3px 0 var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+mark{padding:0 3px}
+.empty b{font-family:var(--hf)}
+</style>
+<style>
+:root{--bg:#ece8d4;--card:#fbfaf1;--tx:#1b2e24;--mut:#5a6657;--bd:#c8c9a8;--ac:#2e6a4d;--acx:#fff;--ink:#1b2e24;--hero:#cfe2bd;--cf:#cdeedb;--cft:#0b6b43;--un:#ffe9a8;--unt:#7a4d00;--ms:#ffd9d3;--mst:#a3261a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--card:#18261d;--tx:#e8f0e2;--mut:#9fb0a0;--bd:#2f4637;--ac:#8fd3a8;--acx:#0f1a13;--ink:#e8f0e2;--hero:#1c3426;--cf:#124a2f;--cft:#8fe3b3;--un:#4a3a0c;--unt:#ffd466;--ms:#4a1c18;--mst:#ffa89c}}
+:root[data-theme="dark"]{--bg:#101a14;--card:#18261d;--tx:#e8f0e2;--mut:#9fb0a0;--bd:#2f4637;--ac:#8fd3a8;--acx:#0f1a13;--ink:#e8f0e2;--hero:#1c3426}
+.hero{background:var(--hero);color:var(--tx)}
+.hero h1{font-weight:500}.hero h1 .w{color:var(--tx);font-weight:800}
+@keyframes sweep{to{background-size:100% .42em;color:#1b2e24}}
+.hero .qs span{background:#ffffff80;border-color:var(--ac);color:var(--tx)}
+.hero p.sub{color:var(--mut)}
+.hero button{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+button.p{box-shadow:3px 3px 0 var(--ink)}
+.card{box-shadow:6px 6px 0 var(--bd)}
+@media (prefers-reduced-motion:reduce){.hero h1 .w{color:#1b2e24}}
+</style>
+<style>
+:root,:root:not([data-theme="light"]){--bg:#11635a;--card:#eef3ee;--tx:#0f2b27;--mut:#4a6b65;--bd:#bcd1c8;--ac:#f5a300;--acx:#0f2b27;--ink:#0a3d37;--hero:#0d5249;--cf:#cdeedb;--cft:#0b6b43;--un:#ffe9a8;--unt:#7a4d00;--ms:#ffd9d3;--mst:#a3261a}
+body{background:var(--bg)}
+.hero{background:#0d5249;color:#eef3ee;border-bottom:1px solid #ffffff2e}
+.hero .brand{color:#eef3ee}
+.hero h1 .w{color:#eef3ee}
+@keyframes sweep{to{background-size:100% .42em;color:#0f2b27}}
+@media (prefers-reduced-motion:reduce){.hero h1 .w{color:#0f2b27}}
+.hero h1 .w{background-image:linear-gradient(#ffe08a,#ffe08a)}
+.hero p.sub{color:#cfe0d9}
+.hero .qs span{background:transparent;color:#eef3ee;border:1px solid #ffffff73}
+.hero button,button.p{background:#f5a300;color:#0f2b27;border-color:#c88200;font-weight:700}
+.card{box-shadow:5px 5px 0 #0a3d37;border-radius:14px}
+button.p{box-shadow:3px 3px 0 #0a3d37}
+textarea,input,select,#src{background:#fbfdfb}
+.item input{background:#fbfdfb}
+.warn{background:#ffe9a8;color:#6a4300}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-color:#f5a300}
+</style>
+
+
+
+
+</head>
+<body>
+<header class="hero"><div>
+<p class="brand">BriefReady</p>
+<h1>Build a <span class="w">modern</span> website <span class="w w2">quickly</span>. How many pages? By when? Done means what?</h1>
+<div class="qs"><span>How many pages?</span><span>What must it do?</span><span>Who writes the content?</span><span>What does “quickly” mean?</span><span>What is “done”?</span></div>
+<p class="sub">Paste a client request. BriefReady shows what was actually said, what is vague, and what nobody has decided yet, then writes the brief and the questions to send back.</p>
+<button id="try">Try the bakery example</button>
+</div></header>
+
+<main>
+<section>
+<div class="card">
+<h2>1 · Paste the client request</h2>
+<div class="warn">Draft tool: everything stays in your browser. Please don’t paste passwords or sensitive data.</div>
+<textarea id="inp" placeholder="e.g. Build a modern website quickly"></textarea>
+<div class="row">
+<button class="p" id="go">Analyse request</button>
+<button id="clr">Clear</button>
+<select id="smp" style="width:auto" aria-label="Load a sample">
+<option value="">Load a sample…</option><option value="0">Bakery website</option><option value="1">College fest app</option><option value="2">Logo, very short</option>
+</select>
+</div>
+</div>
+<div class="card">
+<h2>Original request, with highlights <span class="tag t-c">CONFIRMED</span><span class="tag t-u">UNCLEAR</span></h2>
+<div id="src" class="note">Highlights appear here after you analyse.</div>
+</div>
+</section>
+<section id="out">
+<div class="card empty">Paste a request on the left, or load a sample, then press <b>Analyse request</b>.</div>
+</section>
+</main>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function h(t,a){var e=document.createElement(t);a=a||{};for(var k in a){var v=a[k];if(k==="class")e.className=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else if(k==="value")e.value=v;else if(k==="checked")e.checked=!!v;else if(v!==false&&v!=null)e.setAttribute(k,v)}
+for(var i=2;i<arguments.length;i++){[].concat(arguments[i]).forEach(function(c){if(c!=null)e.append(c)})}return e}
+
+var SAMPLES=[
+"Hi! I need a modern website for my bakery, quickly. Something simple and clean, like a nice online shop. Can you do it ASAP? Budget is flexible.",
+"We want an app for our college fest. Needs login, event schedule and payment for tickets. Must be ready by 20 March. Android first, React is fine. I will provide the logo and event text. Two rounds of revisions are okay.",
+"Make a logo for my startup, something cool and unique. Need it soon."
+];
+
+/* ---------- rules engine (no AI needed) ---------- */
+var FEATURES=["login","sign ?up","payments?","checkout","shopping cart|cart","online shop|e-?commerce|online store","booking|appointments?","contact form","search","admin (?:panel|dashboard)","dashboard","blog","chat","newsletter","notifications?","multi-?language","SEO","analytics","event schedule","gallery"];
+var VAGUE=[
+["modern","Style word with no shared definition","design"],["quick(?:ly)?","No actual date or duration","time"],["asap","Urgent, but no date","time"],["soon","No actual date","time"],["urgent(?:ly)?","No actual date","time"],["fast","Speed or schedule? Not measurable","time"],
+["simple","Simple for whom, and how many features?","scope"],["basic","Where does basic end?","scope"],["clean","Style word with no shared definition","design"],["minimal(?:ist)?","Style word with no shared definition","design"],["nice","Subjective","design"],["good","Subjective","design"],["great","Subjective","design"],["cool","Subjective","design"],["unique","Compared with what?","design"],["creative","Subjective","design"],["professional","Subjective","design"],["attractive","Subjective","design"],["beautiful","Subjective","design"],["stylish","Subjective","design"],["eye-catching","Subjective","design"],["polished","Subjective","design"],["premium","Subjective","design"],["user-friendly","Not measurable without users in mind","design"],["easy","Easy for whom?","design"],["intuitive","Not measurable without users in mind","design"],
+["cheap","No budget figure","budget"],["affordable","No budget figure","budget"],["flexible","Flexible within what range?","budget"],
+["something like","A reference is implied but not named","ref"],["similar to","A reference is implied but not named","ref"],["etc\\.?","Open-ended list","scope"],["a few","How many?","scope"],["some","How many?","scope"],["complete","Where is the edge of the scope?","scope"],["full","Where is the edge of the scope?","scope"],["best","Compared with what?","scope"],["better","Compared with what?","scope"]
+];
+var VQ={time:function(q){return "What exact date do you need this by? (You wrote “"+q+"”.)"},design:function(q){return "Can you share 2–3 examples (links or screenshots) of designs you like? What does “"+q+"” mean for you?"},scope:function(q){return "What exactly is included in “"+q+"”? A list or a number helps."},budget:function(q){return "What is your budget, as a number or range? (You wrote “"+q+"”.)"},ref:function(q){return "Which exact product or site should I look at for “"+q+"”, and what do you like about it?"}};
+var TOPICS=[
+{k:"deadline",l:"Deadline",p:0,q:"What is the final delivery date, and are there milestones before it?"},
+{k:"scope",l:"Scope: pages or screens",p:0,q:"How many pages or screens are needed, and which ones?"},
+{k:"features",l:"Key features",p:0,q:"Which features must work on day one, and which are nice to have?"},
+{k:"budget",l:"Budget",p:0,q:"What is the budget, as a number or range?"},
+{k:"done",l:"Definition of done",p:0,q:"Who approves the work, and what must be true for you to call it finished?"},
+{k:"content",l:"Content owner",p:1,q:"Who provides the text, images and logo, and by when?"},
+{k:"revisions",l:"Revisions",p:1,q:"How many rounds of changes are included?"},
+{k:"audience",l:"Target audience",p:1,q:"Who will use this, and what should they be able to do?"},
+{k:"platform",l:"Platform or technology",p:1,q:"Which platform or tools should it use (web, Android, iOS, WordPress, etc.)?"},
+{k:"hosting",l:"Hosting and domain",p:2,q:"Who owns and pays for the domain and hosting?"}
+];
+var PN=["HIGH","MEDIUM","LOW"];
+
+function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
+function has(t,q){return !!q&&t.toLowerCase().indexOf(q.toLowerCase())>-1}
+
+function analyse(text){
+var conf=[],unc=[],miss=[],found={};
+function hit(key,label,re){var m=text.match(re);if(m){conf.push({key:key,topic:label,detail:m[0].trim(),quote:m[0].trim()});found[key]=1}return !!m}
+var d=text.match(/\b(?:build|make|create|design|develop|need|want|looking for|set up)\s+(?:me\s+)?(?:an?|the|our|my)?\s*([^.,;!?\n]{3,60}?)(?=\s+(?:quickly|asap|soon|that|which|with|for|by|and|but|in|before)\b|[.,;!?\n]|$)/i);
+if(d){conf.push({key:"deliverable",topic:"Deliverable",detail:d[1].trim(),quote:d[0].trim()});found.deliverable=1}
+FEATURES.forEach(function(f){var m=text.match(new RegExp("\\b(?:"+f+")\\b","i"));if(m){conf.push({key:"feat",topic:"Feature",detail:m[0],quote:m[0]});found.features=1}});
+hit("deadline","Deadline",/\b(?:by|before|until|due(?: on)?)\s+(?:\d{1,2}(?:st|nd|rd|th)?\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun|next|end|tomorrow)[a-z]*(?:\s+(?:of\s+)?\w+)?|\bin\s+\d+\s+(?:days?|weeks?|months?)\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/i);
+hit("budget","Budget",/(?:[$₹€£]|\brs\.?|\binr|\busd)\s?\d[\d,.]*\s?k?|\b\d[\d,]*\s?(?:dollars|rupees|usd|inr)\b/i);
+if(!hit("scope","Scope",/\b\d+\s+(?:pages?|screens?|sections?|products?|languages?)\b/i))hit("scope","Scope: named pages",/\b(?:home|about|contact|pricing|services)\s+page\b/i);
+hit("platform","Platform or technology",/\b(?:wordpress|shopify|react|wix|webflow|figma|android|ios|mobile app|web app|flutter|next\.?js)\b/i);
+hit("content","Content owner",/\b(?:i|we|client)\s+(?:will|can)\s+(?:provide|send|give|supply)[^.,;!?\n]*/i);
+hit("revisions","Revisions",/\b(?:\d+|one|two|three|four)\s+(?:rounds?|revisions?)(?:\s+of\s+\w+)?|\brevisions?\b[^.,;!?\n]{0,20}/i);
+hit("done","Definition of done",/\b(?:approv\w*|sign[- ]?off|accepta\w+|done when|ready when)[^.,;!?\n]{0,25}/i);
+hit("audience","Target audience",/\bfor\s+(?:my|our|the)\s+(?:customers|clients|students|users|audience|business|company|shop|store|restaurant|bakery|brand|startup|school|college|team)\b[^.,;!?\n]{0,25}/i);
+hit("hosting","Hosting and domain",/\b(?:domain|hosting|deploy\w*)\b[^.,;!?\n]{0,25}/i);
+var seen={};
+VAGUE.forEach(function(v){var m=text.match(new RegExp("\\b(?:"+v[0]+")(?![a-z])","i"));
+ if(m&&!seen[m[0].toLowerCase()]){seen[m[0].toLowerCase()]=1;unc.push({quote:m[0],reason:v[1],cat:v[2]})}});
+/* Quote Guard: Confirmed / Unclear must contain a word-for-word phrase from the request */
+var total=conf.length+unc.length,bad=0;
+conf=conf.filter(function(c){if(has(text,c.quote))return true;bad++;miss.push({topic:c.topic,why:"Downgraded by Quote Guard: no matching phrase in the request",pri:1});delete found[c.key];return false});
+unc=unc.filter(function(u){if(has(text,u.quote))return true;bad++;return false});
+TOPICS.forEach(function(t){if(!found[t.k])miss.push({topic:t.l,why:"Not stated in the request, so not invented.",pri:t.p,k:t.k})});
+if(!found.deliverable)miss.unshift({topic:"What is being delivered",why:"No clear deliverable found.",pri:0});
+return {text:text,conf:conf,unc:unc,miss:miss,guard:{ok:total-bad,total:total}};
+}
+
+function mkQuestions(S){
+var out=[],seen={};
+function push(q,p){if(!seen[q]){seen[q]=1;out.push({q:q,p:p})}}
+var dz=[],mk=S.miss.map(function(m){return m.k});
+S.unc.forEach(function(u){var c=u.cat||"scope";
+ if(c==="design"){dz.push("“"+u.quote+"”");return}
+ if(c==="time"&&mk.indexOf("deadline")>-1)return;if(c==="budget"&&mk.indexOf("budget")>-1)return;
+ push(VQ[c](u.quote),(c==="time"||c==="budget")?0:1)});
+if(dz.length)push("Can you share 2–3 examples (links or screenshots) of designs you like? You used "+dz.join(", ")+", and these mean different things to different people.",1);
+S.miss.forEach(function(m){var t=TOPICS.filter(function(x){return x.k===m.k})[0];push(t?t.q:"Please clarify: "+m.topic+".",m.pri)});
+return out.map(function(o,i){return {q:o.q,p:o.p,i:i}}).sort(function(a,b){return a.p-b.p||a.i-b.i}).map(function(o){return {q:o.q,p:o.p}});
+}
+function mkChecklist(S){
+var o=[];
+S.conf.forEach(function(c){if(c.key==="deliverable")o.push({t:"Deliver: "+c.detail,d:false});});
+S.conf.forEach(function(c){if(c.key==="feat")o.push({t:"Feature: "+c.detail,d:false})});
+S.miss.forEach(function(m){if(m.pri===0)o.push({t:"To be confirmed: "+m.topic,d:false})});
+o.push({t:"Client approves this brief before work starts",d:false});
+return o;
+}
+function mkBrief(S){
+var L=[],dl=S.conf.filter(function(c){return c.key==="deliverable"})[0];
+L.push("PROJECT BRIEF (DRAFT)","","Project: "+(dl?dl.detail:"To be confirmed"),"","ORIGINAL REQUEST","“"+S.text.trim()+"”","","CONFIRMED (stated in the request)");
+S.conf.forEach(function(c){L.push("- "+c.topic+": "+c.detail+(c.quote?"   [“"+c.quote+"”]":""))});if(!S.conf.length)L.push("- Nothing confirmed yet");
+L.push("","UNCLEAR WORDING (needs a definition)");
+S.unc.forEach(function(u){L.push("- “"+u.quote+"”: "+u.reason)});if(!S.unc.length)L.push("- None flagged");
+L.push("","STILL MISSING (To be confirmed)");
+S.miss.forEach(function(m){L.push("- "+m.topic+": To be confirmed")});if(!S.miss.length)L.push("- None");
+L.push("","DELIVERABLES CHECKLIST");S.deliv.forEach(function(d){L.push((d.d?"[x] ":"[ ] ")+d.t)});
+L.push("","QUESTIONS FOR THE CLIENT");S.qs.forEach(function(q,i){L.push((i+1)+". ["+PN[q.p]+"] "+q.q)});
+return L.join("\n");
+}
+
+/* ---------- UI ---------- */
+var S=null;
+function copy(text,btn){
+var done=function(){var o=btn.textContent;btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=o},1400)};
+var fb=function(){var t=h("textarea",{value:text,style:"position:fixed;opacity:0"});document.body.append(t);t.select();try{document.execCommand("copy");done()}catch(e){btn.textContent="Select and copy manually"}t.remove()};
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,fb)}else fb();
+}
+function highlight(){
+var src=$("src");src.className="";src.textContent="";var t=S.text,lo=t.toLowerCase(),r=[];
+S.conf.forEach(function(c){var i=lo.indexOf(c.quote.toLowerCase());if(c.quote&&i>-1)r.push([i,i+c.quote.length,"m-c"])});
+S.unc.forEach(function(u){var i=lo.indexOf(u.quote.toLowerCase());if(i>-1)r.push([i,i+u.quote.length,"m-u"])});
+r.sort(function(a,b){return a[0]-b[0]});var p=0;
+r.forEach(function(x){if(x[0]<p)return;src.append(t.slice(p,x[0]),h("mark",{class:x[2]},t.slice(x[0],x[1])));p=x[1]});
+src.append(t.slice(p));
+}
+function listText(arr,f){return arr.map(f).join("\n")}
+function sec(tagc,tagt,title,arr,body,addFn){
+var box=h("div",{class:"card"});
+box.append(h("h2",{},h("span",{class:"tag "+tagc},tagt),title+" ("+arr.length+")"));
+arr.forEach(function(x,i){box.append(body(x,i))});
+if(!arr.length)box.append(h("p",{class:"note"},"None."));
+if(addFn)box.append(h("button",{class:"s",onclick:addFn},"+ Add item"));
+return box;
+}
+function render(){
+var out=$("out");out.textContent="";
+if(S.text.trim().split(/\s+/).length<4)out.append(h("div",{class:"warn"},"Not enough information: this request is very short, so most items below will be missing. Treat the questions as your starting point."));
+out.append(h("div",{class:"card"},h("span",{class:"guard"},"✓ Quote Guard: "+S.guard.ok+" of "+S.guard.total+" quoted items matched the original word for word. Anything that didn’t was downgraded to Missing.")," ",h("span",{class:"note"},"Everything below is editable.")));
+function del(arr,i){return h("button",{class:"s",title:"Remove","aria-label":"Remove item",onclick:function(){arr.splice(i,1);render();highlight()}},"✕")}
+out.append(sec("t-c","CONFIRMED","Said in the request",S.conf,function(c,i){
+ var e=h("div",{class:"item i-c"},h("div",{class:"ir"},h("input",{value:c.topic,"aria-label":"Topic",style:"max-width:40%",oninput:function(){c.topic=this.value}}),h("input",{value:c.detail,"aria-label":"Detail",oninput:function(){c.detail=this.value}}),del(S.conf,i)));
+ if(c.quote)e.append(h("p",{class:"q"},"Original: “"+c.quote+"”"));else e.append(h("p",{class:"q"},"Added by you"));return e},
+ function(){S.conf.push({key:"own",topic:"Topic",detail:"Detail",quote:""});render()}));
+out.append(sec("t-u","UNCLEAR","Vague wording",S.unc,function(u,i){
+ return h("div",{class:"item i-u"},h("div",{class:"ir"},h("p",{class:"q grow"},"Original: “"+u.quote+"”"),del(S.unc,i)),h("input",{value:u.reason,"aria-label":"Why it is unclear",oninput:function(){u.reason=this.value}}))},
+ function(){S.unc.push({quote:"",reason:"Why is this unclear?",cat:"scope"});render()}));
+out.append(sec("t-m","MISSING","Decisions not stated",S.miss,function(m,i){
+ return h("div",{class:"item i-m"},h("div",{class:"ir"},h("input",{value:m.topic,"aria-label":"Missing topic",oninput:function(){m.topic=this.value}}),del(S.miss,i)),h("input",{value:m.why,"aria-label":"Note",oninput:function(){m.why=this.value}}))},
+ function(){S.miss.push({topic:"New missing decision",why:"",pri:1});render()}));
+/* checklist */
+var ck=h("div",{class:"card"},h("h2",{},"Deliverables checklist",h("button",{class:"s",onclick:function(){copy(listText(S.deliv,function(d){return (d.d?"[x] ":"[ ] ")+d.t}),this)}},"Copy checklist")));
+S.deliv.forEach(function(d,i){ck.append(h("div",{class:"ir",style:"margin-bottom:6px"},h("input",{type:"checkbox",class:"ck",checked:d.d,"aria-label":"Done",onchange:function(){d.d=this.checked}}),h("input",{value:d.t,"aria-label":"Checklist item",oninput:function(){d.t=this.value}}),h("button",{class:"s","aria-label":"Remove item",onclick:function(){S.deliv.splice(i,1);render()}},"✕")))});
+ck.append(h("button",{class:"s",onclick:function(){S.deliv.push({t:"New item",d:false});render()}},"+ Add item"));out.append(ck);
+/* questions */
+var qc=h("div",{class:"card"},h("h2",{},"Questions to put to the client",
+ h("button",{class:"s",onclick:function(){copy(listText(S.qs,function(q,i){return (i+1)+". "+q.q}),this)}},"Copy questions"),
+ h("button",{class:"s",onclick:function(){S.qs=mkQuestions(S);render()}},"Regenerate from gaps")));
+S.qs.forEach(function(q,i){qc.append(h("div",{class:"ir",style:"margin-bottom:6px"},h("span",{class:"pri tag "+(q.p===0?"t-m":q.p===1?"t-u":"t-c")},PN[q.p]),h("input",{value:q.q,"aria-label":"Question",oninput:function(){q.q=this.value}}),h("button",{class:"s","aria-label":"Remove question",onclick:function(){S.qs.splice(i,1);render()}},"✕")))});
+qc.append(h("button",{class:"s",onclick:function(){S.qs.push({q:"New question",p:1});render()}},"+ Add question"));out.append(qc);
+/* brief */
+var bt=h("textarea",{id:"brief","aria-label":"Draft brief",value:mkBrief(S)});
+out.append(h("div",{class:"card"},h("h2",{},"Draft brief (editable)",
+ h("button",{class:"p s",onclick:function(){copy(bt.value,this)}},"Copy brief"),
+ h("button",{class:"s",onclick:function(){bt.value=mkBrief(S)}},"Rebuild from the lists above")),
+ h("p",{class:"note"},"Missing items read “To be confirmed”. Nothing is sent anywhere: you decide what goes to the client."),bt));
+}
+function run(){
+var t=$("inp").value;
+if(!t.trim()){$("inp").focus();return}
+S=analyse(t);S.deliv=mkChecklist(S);S.qs=mkQuestions(S);
+highlight();render();$("out").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("try").addEventListener("click",function(){$("inp").value=SAMPLES[0];run()});
+$("go").addEventListener("click",run);
+$("clr").addEventListener("click",function(){$("inp").value="";S=null;$("src").className="note";$("src").textContent="Highlights appear here after you analyse.";$("out").textContent="";$("out").append(h("div",{class:"card empty"},"Paste a request on the left, or load a sample, then press Analyse request."))});
+$("smp").addEventListener("change",function(){if(this.value!==""){$("inp").value=SAMPLES[+this.value];run();this.value=""}});
+</script>
+</body>
+</html>
